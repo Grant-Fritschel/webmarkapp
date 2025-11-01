@@ -1,0 +1,15 @@
+{
+  "name": "webmarkapp",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@8.15.4",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "start": "pnpm --filter web start",
+    "lint": "pnpm --filter web lint",
+    "prisma:migrate": "pnpm --filter web prisma migrate dev",
+    "prisma:generate": "pnpm --filter web prisma generate",
+    "export:site": "pnpm --filter web export:site"
+  }
+}

@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPERADMIN
+  OWNER
+  STAFF
+}
+
+enum SiteStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum FormSubmissionStatus {
+  NEW
+  IN_REVIEW
+  CONTACTED
+  WON
+  LOST
+}
+
+enum AnalyticsEventType {
+  PAGEVIEW
+  FORM_SUBMIT
+  CTA_CLICK
+}
+
+model User {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  email     String    @unique
+  name      String?
+  role      UserRole  @default(OWNER)
+  image     String?
+  sites     Site[]    @relation("OwnerSites")
+  invites   OwnerInvite[]
+}
+
+model Site {
+  id              String             @id @default(cuid())
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  name            String
+  locale          String             @default("en-US")
+  domain          String?            @unique
+  status          SiteStatus         @default(DRAFT)
+  configJson      Json
+  ownerId         String
+  owner           User               @relation("OwnerSites", fields: [ownerId], references: [id])
+  formSubmissions FormSubmission[]
+  analyticsEvents AnalyticsEvent[]
+  invites         OwnerInvite[]
+  webhookSecret   String             @default(cuid())
+  n8nWebhooks     String[]           @default([])
+  notifyEmails    String[]           @default([])
+  lastBuiltAt     DateTime?
+}
+
+model FormSubmission {
+  id            String               @id @default(cuid())
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  siteId        String
+  site          Site                 @relation(fields: [siteId], references: [id])
+  formId        String
+  data          Json
+  consent       Boolean              @default(false)
+  consentedAt   DateTime?
+  ip            String?
+  userAgent     String?
+  status        FormSubmissionStatus @default(NEW)
+
+  @@index([siteId, formId])
+}
+
+model AnalyticsEvent {
+  id         String              @id @default(cuid())
+  createdAt  DateTime            @default(now())
+  siteId     String
+  site       Site                @relation(fields: [siteId], references: [id])
+  type       AnalyticsEventType
+  path       String
+  ref        String?
+  occurredAt DateTime            @default(now())
+}
+
+model OwnerInvite {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  email      String
+  token      String   @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+}
